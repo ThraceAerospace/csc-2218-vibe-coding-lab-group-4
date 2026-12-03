@@ -20,10 +20,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Game application
 
-- `/`, `/feitoria`, `/cargo`, and `/lisbon` are the current game screens.
-- Prices, cargo amounts, and rewards reproduce the original mockup's demo content and are not persisted game state.
-- Navigation between screens should use Next.js `Link` components. Do not reintroduce standalone HTML files in `src/app`.
-- The map and screen illustrations are stored in `public/`. There is no cargo-specific image; preserve the cargo mockup's plain background instead of substituting unrelated art.
+- `/` is the voyage map, `/feitoria` is the Goa trading post, `/cargo` manages ship and crew, and `/lisbon` shows the voyage summary.
+- Voyage state is client-side and persisted in local storage. Keep state serializable and version the save key or migration when the schema changes.
+- Voyage definitions live in `src/data/voyages/` as JSON so stops, objectives, starting resources, and event settings can be configured without changing screen components.
+- Keep gameplay client-side; use Next.js `Link` components for route navigation. Do not add standalone HTML pages under `src/app`.
+- The map and screen illustrations are stored in `public/`. There is no cargo-specific image; retain the cargo screen's plain background.
+- Keep controls usable by keyboard and touch and layouts usable on desktop, tablet, and mobile.
 
 ## Validation
 

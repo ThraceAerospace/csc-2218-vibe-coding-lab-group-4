@@ -1,0 +1,57 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import voyage from "../data/voyages/portuguese.json";
+
+export type GameState = {
+  seed: number; turn: number; leg: number; gold: number; food: number; wood: number;
+  sails: number; compass: number; map: number; pepper: number; crew: number; payRate: number;
+  morale: number; health: number; disease: string; trust: number; outcome: "playing" | "won" | "lost";
+  log: string[];
+};
+
+export const freshGame = (seed: number): GameState => ({
+  seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, ...voyage.resources, pepper: 0,
+  crew: 12, payRate: 2, morale: 80, health: 100, disease: "None", trust: 50, outcome: "playing", log: ["A new voyage leaves Lisbon."]
+});
+
+type GameContextValue = { game: GameState; ready: boolean; start: (seed: number) => void; update: (fn: (state: GameState) => GameState) => void; reset: () => void };
+const GameContext = createContext<GameContextValue | null>(null);
+const STORAGE_KEY = "spice-route-voyage-v1";
+
+export function GameProvider({ children }: { children: ReactNode }) {
+  const [game, setGame] = useState<GameState>(() => freshGame(1510));
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) setGame(JSON.parse(saved) as GameState); }
+      catch { localStorage.removeItem(STORAGE_KEY); }
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
+  useEffect(() => { if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(game)); }, [game, ready]);
+  return <GameContext.Provider value={{ game, ready, start: (seed) => setGame(freshGame(seed)), update: (fn) => setGame(fn), reset: () => setGame(freshGame(1510)) }}>{children}</GameContext.Provider>;
+}
+
+export function useGame() { const context = useContext(GameContext); if (!context) throw new Error("GameProvider is missing"); return context; }
+
+export function advance(state: GameState): GameState {
+  if (state.outcome !== "playing") return state;
+  const next = { ...state, turn: state.turn + 1, food: Math.max(0, state.food - 8), gold: Math.max(0, state.gold - state.crew * state.payRate), log: [...state.log] };
+  const rand = (state.seed * 9301 + (state.turn + 1) * 49297) % 233280 / 233280;
+  if (next.food === 0) { next.health = Math.max(0, next.health - 20); next.morale = Math.max(0, next.morale - 15); next.log.unshift("Food ran out. The crew is starving."); }
+  if (next.disease !== "None") next.health = Math.max(0, next.health - 5);
+  if (rand < voyage.eventChance) {
+    const event = (state.seed + state.turn) % 7;
+    if (event === 0) { next.wood = Math.max(0, next.wood - 2); next.log.unshift("A storm damaged the hull. Lost 2 wood."); }
+    if (event === 1) { next.compass = Math.max(0, next.compass - 15); next.log.unshift("A squall damaged the compass."); }
+    if (event === 2) { next.gold += 35; next.log.unshift("A favorable wind saved supplies. +35 gold."); }
+    if (event === 3) { next.disease = "Seasickness"; next.health = Math.max(0, next.health - 8); next.log.unshift("Seasickness spreads through the crew."); }
+    if (event === 4) { next.gold = Math.max(0, next.gold - 40); next.pepper = Math.max(0, next.pepper - 10); next.log.unshift("Pirates raided the hold. Lost gold and pepper cargo."); }
+    if (event === 5) { next.crew = Math.max(0, next.crew - 1); next.morale = Math.max(0, next.morale - 15); next.log.unshift("A crew member was lost in heavy seas."); }
+    if (event === 6) { next.sails = Math.max(0, next.sails - 1); next.map = Math.max(0, next.map - 10); next.log.unshift("A storm tore a sail and damaged the navigation map."); }
+  } else next.log.unshift("The voyage continues under clear skies.");
+  if (next.health <= 0 || next.crew <= 0 || next.wood <= 0 || next.gold === 0) { next.outcome = "lost"; next.log.unshift("The voyage has failed."); }
+  return { ...next, log: next.log.slice(0, 8) };
+}

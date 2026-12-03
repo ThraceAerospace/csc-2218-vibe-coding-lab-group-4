@@ -1,118 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { GameFrame, GameLink } from "./game-ui";
+import Link from "next/link";
+import { useState } from "react";
+import { GameFrame } from "./game-ui";
+import { advance, useGame } from "./game-state";
+import { ResourceSummary } from "./resource-summary";
+import voyage from "../data/voyages/portuguese.json";
 
-const voyage = [
-  {
-    left: "19%",
-    top: "34%",
-    progress: 0,
-    status: "In LISBOA - Ready to Zoom",
-    zoom: 1,
-    origin: "18% 32%",
-  },
-  {
-    left: "28%",
-    top: "58%",
-    progress: 25,
-    status: "Zooming Atlantic - Kraken! 🐙",
-    zoom: 1.8,
-    origin: "28% 58%",
-  },
-  {
-    left: "50%",
-    top: "86%",
-    progress: 50,
-    status: "ZOOM x2 - Cape Storms ⛈️",
-    zoom: 2.2,
-    origin: "50% 86%",
-  },
-  {
-    left: "65%",
-    top: "60%",
-    progress: 75,
-    status: "ZOOM x1.8 - Sea Serpent 🐍",
-    zoom: 1.8,
-    origin: "65% 60%",
-  },
-  {
-    left: "77%",
-    top: "40%",
-    progress: 100,
-    status: "Arrived GOA! Zoom out",
-    zoom: 1,
-    origin: "77% 40%",
-  },
-];
+const stops = voyage.stops;
 
 export default function Home() {
-  const [step, setStep] = useState(0);
-  const router = useRouter();
-  const current = voyage[step];
-
-  useEffect(() => {
-    if (current.progress !== 100) return;
-
-    const timeout = window.setTimeout(() => router.push("/feitoria"), 1500);
-    return () => window.clearTimeout(timeout);
-  }, [current.progress, router]);
-
+  const { game, ready, start, update } = useGame();
+  const [seed, setSeed] = useState("1510");
+  if (!ready) return <main className="game-screen" aria-busy="true">Loading saved voyage…</main>;
+  const location = stops[Math.min(game.leg, stops.length - 1)];
   function sail() {
-    if (step === voyage.length - 1) {
-      router.push("/feitoria");
-      return;
-    }
-
-    setStep((currentStep) => currentStep + 1);
-  }
-
-  return (
-    <GameFrame
-      title="Mapa da Rota · Zoom Mode"
-      status={`${current.progress}% · ${current.status}`}
-      footer={
-        <>
-          <button className="game-button game-button--gold" onClick={sail}>
-            {current.progress === 0
-              ? "🔍⛵ Set Sail with Zoom →"
-              : current.progress === 100
-                ? "Arrived! → Feitoria"
-                : `Zoom ${current.zoom}x - ${current.progress}% Continue`}
-          </button>
-          <GameLink href="/feitoria">Skip to Goa</GameLink>
-        </>
+    update((old) => {
+      if (old.leg >= 4) return old;
+      const moved = advance(old);
+      moved.leg = Math.min(4, old.leg + 1);
+      if (moved.leg === stops.length - 1 && moved.outcome === "playing") {
+        moved.outcome = moved.pepper >= voyage.requiredCargo ? "won" : "lost";
+        if (moved.outcome === "won") { moved.gold += moved.pepper * 22; moved.log.unshift(`Returned to Lisbon with the required cargo. Sold pepper for ${moved.pepper * 22} gold.`); }
+        else moved.log.unshift("Returned to Lisbon without the required cargo.");
       }
-    >
-      <div className="map-frame">
-        <div className="map-canvas">
-          <div
-            className="map-art"
-            style={{
-              backgroundImage: "url('/ocean.jpg')",
-              transform: `scale(${current.zoom})`,
-              transformOrigin: current.origin,
-            }}
-          >
-            <span className="map-port map-port--lisbon">Lisboa</span>
-            <span className="map-port map-port--cape">Cape</span>
-            <span className="map-port map-port--goa">Goa</span>
-            <span className="map-port map-port--locked">Malacca (Locked)</span>
-            <span
-              className={`map-ship${step === 2 ? " map-ship--storm" : ""}`}
-              style={{ left: current.left, top: current.top }}
-              aria-label="Your ship"
-              role="img"
-            >
-              ⛵
-            </span>
-          </div>
-          <span className="map-zoom" aria-live="polite">
-            🔍 Zoom: {current.zoom}x
-          </span>
+      if (moved.health <= 0 || moved.wood <= 0) moved.outcome = "lost";
+      return moved;
+    });
+  }
+  return <GameFrame title="The Portuguese Spice Route" subtitle="Lisbon · Goa · 1510" status={`Day ${game.turn} · ${location}`} footer={<>
+    <button className="game-button game-button--gold" onClick={sail} disabled={game.outcome !== "playing" || game.leg >= 4}>{game.leg === 0 ? "Set sail for the Cape →" : game.leg === 1 ? "Continue to Goa →" : game.leg === 2 ? "Sail back to the Cape →" : "Return to Lisbon →"}</button>
+    {location === "Goa" && <Link className="game-button game-button--dark" href="/feitoria">Trade at Goa</Link>}
+    <Link className="game-button game-button--dark" href="/cargo">Ship & crew</Link>
+  </>}>
+    <div className="game-dashboard" style={{ backgroundImage: "linear-gradient(#13232caa,#13232caa),url('/ocean.jpg')" }}>
+      <section className="parchment-card">
+        <p className="card-kicker">Voyage {game.leg + 1} of 5 · {location}</p>
+        <h2>{game.outcome === "won" ? "Voyage complete" : game.outcome === "lost" ? "Voyage failed" : `Reach Goa and return with ${voyage.requiredCargo} pepper`}</h2>
+        <div className="route-progress" aria-label={`Route progress ${game.leg} of 4`}>
+          {stops.map((stop, index) => <span key={`${stop}-${index}`} className={index <= game.leg ? "route-stop route-stop--current" : "route-stop"}>{stop}</span>)}
         </div>
-      </div>
-    </GameFrame>
-  );
+        <ResourceSummary game={game} />
+        {game.leg === 0 && game.turn === 0 && <div className="new-voyage"><label htmlFor="seed">Voyage seed</label><input id="seed" value={seed} onChange={(event) => setSeed(event.target.value)} inputMode="numeric"/><button className="game-button game-button--dark" onClick={() => start(Number(seed))}>Start new voyage</button></div>}
+        <p className="event-note" aria-live="polite">{game.log[0]}</p>
+        {game.outcome !== "playing" && <Link className="game-button game-button--gold" href="/lisbon">View voyage summary</Link>}
+      </section>
+    </div>
+  </GameFrame>;
 }

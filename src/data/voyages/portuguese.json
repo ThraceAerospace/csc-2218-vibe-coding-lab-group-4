@@ -1,0 +1,11 @@
+{
+  "id": "lisbon-goa-1510",
+  "name": "The Portuguese Spice Route",
+  "year": 1510,
+  "origin": "Lisbon",
+  "destination": "Goa",
+  "requiredCargo": 20,
+  "stops": ["Lisbon", "Cape of Good Hope", "Goa", "Cape of Good Hope", "Lisbon"],
+  "eventChance": 0.65,
+  "resources": { "gold": 500, "food": 100, "wood": 12, "sails": 2, "compass": 100, "map": 100 }
+}

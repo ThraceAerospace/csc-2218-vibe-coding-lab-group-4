@@ -1,56 +1,18 @@
-import { GameFrame, GameLink } from "../game-ui";
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { GameFrame } from "../game-ui";
+import { ResourceSummary } from "../resource-summary";
+import { useGame, type GameState } from "../game-state";
 
 export default function CargoPage() {
-  return (
-    <GameFrame
-      title="Cargo Hold · cargo.jpg"
-      subtitle="Cargo Management"
-      backHref="/feitoria"
-      footer={
-        <>
-          <GameLink href="/lisbon" variant="gold">
-            Set Sail to Lisbon →
-          </GameLink>
-          <GameLink href="/">Abort → Ocean</GameLink>
-        </>
-      }
-    >
-      <div className="illustrated-screen illustrated-screen--cargo">
-        <section className="parchment-card parchment-card--narrow">
-          <h2>Cargo Management</h2>
-          <p>Background is cargo.jpg now!</p>
-          <div className="cargo-list">
-            <CargoMeter label="🍞 Food" amount="40%" width="40%" />
-            <CargoMeter label="🌑 Pepper 50 crates" amount="60%" width="60%" />
-            <p className="warning-note">If Food &lt; 30%, crew dies!</p>
-          </div>
-          <GameLink href="/lisbon" variant="gold">
-            Sail to Lisbon → lisbon.jpg
-          </GameLink>
-        </section>
-      </div>
-    </GameFrame>
-  );
-}
-
-function CargoMeter({
-  label,
-  amount,
-  width,
-}: {
-  label: string;
-  amount: string;
-  width: string;
-}) {
-  return (
-    <div className="cargo-meter">
-      <div className="cargo-meter__label">
-        <span>{label}</span>
-        <strong>{amount}</strong>
-      </div>
-      <div className="meter-track">
-        <span style={{ width }} />
-      </div>
-    </div>
-  );
+  const { game, update } = useGame();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState("");
+  function exportSave() { const blob = new Blob([JSON.stringify(game, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `spice-route-seed-${game.seed}.json`; anchor.click(); URL.revokeObjectURL(url); }
+  async function importSave(file?: File) { if (!file) return; try { const value = JSON.parse(await file.text()) as GameState; if (!["seed","turn","leg","gold","food","wood","crew","pepper"].every((key) => typeof value[key as keyof GameState] === "number") || value.leg < 0 || value.leg > 4) throw new Error(); update(() => value); setMessage("Voyage imported."); } catch { setMessage("That save file is not valid."); } }
+  return <GameFrame title="Ship & Crew" subtitle="Cargo management" status={`Day ${game.turn} · ${game.crew} crew`} backHref="/" footer={<><Link className="game-button game-button--gold" href="/">Back to voyage map</Link><Link className="game-button game-button--dark" href="/feitoria">Goa trading post</Link></>}>
+    <div className="illustrated-screen illustrated-screen--cargo"><section className="parchment-card parchment-card--narrow"><p className="card-kicker">Ship stores and crew health</p><h2>Manage your voyage</h2><ResourceSummary game={game}/><div className="price-list"><div><span>Repair hull (2 wood)</span><button className="small-action" disabled={game.wood < 2 || game.health >= 100} onClick={() => update((s) => ({ ...s, wood: s.wood - 2, health: Math.min(100, s.health + 25), log: ["Repaired the hull.", ...s.log] }))}>Repair +25 health</button></div><div><span>Treat seasickness (30 gold)</span><button className="small-action" disabled={game.gold < 30 || game.disease === "None"} onClick={() => update((s) => ({ ...s, gold: s.gold - 30, disease: "None", health: Math.min(100, s.health + 10), log: ["The crew received treatment.", ...s.log] }))}>Treat crew</button></div><div><span>Food supply · 10 food for 20 gold</span><button className="small-action" disabled={game.gold < 20} onClick={() => update((s) => ({ ...s, gold: s.gold - 20, food: s.food + 10, log: ["Purchased food supplies.", ...s.log] }))}>Buy provisions</button></div></div><div className="save-tools"><button className="game-button game-button--dark" onClick={exportSave}>Export save</button><button className="game-button game-button--dark" onClick={() => fileRef.current?.click()}>Import save</button><input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(event) => importSave(event.target.files?.[0])}/></div><p aria-live="polite">{message}</p></section></div>
+  </GameFrame>;
 }

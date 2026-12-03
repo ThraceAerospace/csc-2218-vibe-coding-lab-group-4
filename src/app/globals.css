@@ -11,8 +11,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: Arial, sans-serif;
+  --font-mono: monospace;
 }
 
 * {
@@ -387,6 +387,27 @@ a:focus-visible {
   font-size: 32px;
 }
 
+.game-dashboard {
+  display: grid;
+  width: 100%;
+  min-height: 100%;
+  place-items: center;
+  padding: clamp(16px, 4vw, 48px);
+  background-position: center;
+  background-size: cover;
+}
+
+.route-progress { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0; }
+.route-stop { padding: 7px 10px; border: 1px solid #8c6a3a; border-radius: 20px; color: #59452b; font-size: 12px; }
+.route-stop--current { background: #d5b454; color: var(--ink); font-weight: 700; }
+.resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 18px 0; text-align: left; }
+.resource-grid span { display: flex; justify-content: space-between; gap: 8px; padding: 8px; background: #fff9e8; border: 1px solid #d5c6a0; }
+.new-voyage, .save-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 16px 0; }
+.new-voyage input { width: 100px; padding: 9px; border: 1px solid #8c6a3a; background: white; color: var(--ink); }
+.event-note { min-height: 1.5em; padding: 10px; background: #eee3c4; }
+.small-action { padding: 6px 8px; border: 1px solid #8c6a3a; background: #f5e7be; color: var(--ink); cursor: pointer; }
+.small-action:disabled, .game-button:disabled { cursor: not-allowed; opacity: .5; }
+
 @keyframes storm-rock {
   from {
     transform: translate(-50%, -50%) rotate(-10deg);
@@ -443,6 +464,7 @@ a:focus-visible {
     flex-direction: column;
     gap: 2px;
   }
+  .resource-grid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
