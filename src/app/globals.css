@@ -388,6 +388,7 @@ a:focus-visible {
 }
 
 .game-dashboard {
+  position: relative;
   display: grid;
   width: 100%;
   min-height: 100%;
@@ -395,6 +396,39 @@ a:focus-visible {
   padding: clamp(16px, 4vw, 48px);
   background-position: center;
   background-size: cover;
+}
+
+.voyage-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 3px solid var(--gold);
+  background: url('/ocean.jpg') center / contain no-repeat, #13232c;
+}
+
+.voyage-map__canvas {
+  position: absolute;
+  inset: 0;
+  transition: transform 2s ease-in-out;
+}
+
+.voyage-map .map-port { z-index: 1; }
+
+.voyage-map .map-ship {
+  width: clamp(42px, 6vw, 72px);
+  height: auto;
+  transition: left 2s ease-in-out, top 2s ease-in-out;
+}
+
+.voyage-map .map-zoom { top: 10px; right: 10px; }
+
+.game-dashboard > .parchment-card {
+  position: relative;
+  z-index: 2;
+  margin: 24px 0;
+  max-height: 100%;
+  overflow-y: auto;
+  background: rgb(253 246 220 / 94%);
 }
 
 .route-progress { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0; }
