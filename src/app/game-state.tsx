@@ -7,12 +7,14 @@ export type GameState = {
   seed: number; turn: number; leg: number; gold: number; food: number; wood: number;
   sails: number; compass: number; map: number; pepper: number; crew: number; payRate: number;
   morale: number; health: number; disease: string; trust: number; outcome: "playing" | "won" | "lost";
+  tradeGoods: { wood: number; sails: number; rope: number; food: number; gunpowder: number; tools: number };
   log: string[];
 };
 
 export const freshGame = (seed: number): GameState => ({
   seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, ...voyage.resources, pepper: 0,
-  crew: 12, payRate: 2, morale: 80, health: 100, disease: "None", trust: 50, outcome: "playing", log: ["A new voyage leaves Lisbon."]
+  crew: 12, payRate: 2, morale: 80, health: 100, disease: "None", trust: 50, outcome: "playing",
+  tradeGoods: { wood: voyage.resources.wood, sails: voyage.resources.sails, rope: 0, food: voyage.resources.food, gunpowder: 4, tools: 0 }, log: ["A new voyage leaves Lisbon."]
 });
 
 type GameContextValue = { game: GameState; ready: boolean; start: (seed: number) => void; update: (fn: (state: GameState) => GameState) => void; reset: () => void };
@@ -24,7 +26,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) setGame(JSON.parse(saved) as GameState); }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as GameState;
+          setGame({ ...parsed, tradeGoods: parsed.tradeGoods ?? { wood: parsed.wood, sails: parsed.sails, rope: 0, food: parsed.food, gunpowder: 4, tools: 0 } });
+        }
+      }
       catch { localStorage.removeItem(STORAGE_KEY); }
       setReady(true);
     }, 0);
