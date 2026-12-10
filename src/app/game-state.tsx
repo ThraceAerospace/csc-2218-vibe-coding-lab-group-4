@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import voyage from "../data/voyages/portuguese.json";
 
 export type GameState = {
-  seed: number; turn: number; leg: number; legDay: number; legDelay: number; docked: boolean; wind: "favorable" | "steady" | "headwind"; pirateEncounter: boolean; gold: number; food: number; wood: number;
+  seed: number; turn: number; leg: number; legDay: number; legDelay: number; docked: boolean; pace: "leisurely" | "steady" | "pressing"; wind: "favorable" | "steady" | "headwind"; pirateEncounter: boolean; gold: number; food: number; wood: number;
   sails: number; compass: number; map: number; pepper: number; crew: number; payRate: number;
   morale: number; health: number; crewHealth: number; disease: string; trust: number; portDisposition: "friendly" | "hostile"; outcome: "playing" | "won" | "lost";
   tradeGoods: { wood: number; sails: number; rope: number; food: number; gunpowder: number; tools: number };
@@ -13,7 +13,7 @@ export type GameState = {
 };
 
 export const freshGame = (seed: number): GameState => ({
-  seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, legDay: 0, legDelay: 0, docked: true, wind: "steady", pirateEncounter: false, ...voyage.resources, pepper: 0,
+  seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, legDay: 0, legDelay: 0, docked: true, pace: "steady", wind: "steady", pirateEncounter: false, ...voyage.resources, pepper: 0,
   crew: 12, payRate: 2, morale: 80, health: 100, crewHealth: 100, disease: "None", trust: 50, portDisposition: seed % 5 === 0 ? "hostile" : "friendly", outcome: "playing",
   tradeGoods: { wood: voyage.resources.wood, sails: voyage.resources.sails, rope: 0, food: voyage.resources.food, gunpowder: 4, tools: 0 },
   marketStock: Object.fromEntries(voyage.stops.map((stop, index) => [index, { ...stop.stock }])), log: ["A new voyage leaves Lisbon."]
@@ -32,7 +32,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as GameState;
-          setGame({ ...parsed, legDay: parsed.legDay ?? 0, legDelay: parsed.legDelay ?? 0, docked: parsed.docked ?? true, crewHealth: parsed.crewHealth ?? parsed.health ?? 100, wind: parsed.wind ?? "steady", pirateEncounter: parsed.pirateEncounter ?? false, portDisposition: parsed.portDisposition ?? "friendly", tradeGoods: parsed.tradeGoods ?? { wood: parsed.wood, sails: parsed.sails, rope: 0, food: parsed.food, gunpowder: 4, tools: 0 }, marketStock: parsed.marketStock ?? Object.fromEntries(voyage.stops.map((stop, index) => [index, { ...stop.stock }])) });
+          setGame({ ...parsed, legDay: parsed.legDay ?? 0, legDelay: parsed.legDelay ?? 0, docked: parsed.docked ?? true, pace: parsed.pace ?? "steady", crewHealth: parsed.crewHealth ?? parsed.health ?? 100, wind: parsed.wind ?? "steady", pirateEncounter: parsed.pirateEncounter ?? false, portDisposition: parsed.portDisposition ?? "friendly", tradeGoods: parsed.tradeGoods ?? { wood: parsed.wood, sails: parsed.sails, rope: 0, food: parsed.food, gunpowder: 4, tools: 0 }, marketStock: parsed.marketStock ?? Object.fromEntries(voyage.stops.map((stop, index) => [index, { ...stop.stock }])) });
         }
       }
       catch { localStorage.removeItem(STORAGE_KEY); }

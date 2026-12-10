@@ -10,9 +10,11 @@ import voyage from "../data/voyages/portuguese.json";
 
 const stops = voyage.stops;
 const route = voyage.stops.map((stop) => stop.mapPosition);
+const paceDurations = { leisurely: 45, steady: 30, pressing: 20 } as const;
 
 export default function Home() {
   const { game, ready, start, update } = useGame();
+  const dayLength = paceDurations[game.pace];
   const [seed, setSeed] = useState("1510");
   const [portOpen, setPortOpen] = useState(true);
   const [selectedPort, setSelectedPort] = useState<number | null>(null);
@@ -23,7 +25,7 @@ export default function Home() {
   const location = stops[leg].name;
   const activePort = selectedPort ?? leg;
   const headwindDelay = game.wind === "headwind" ? 0.5 : 0;
-  const effectiveLegDays = Math.max(0, game.legDay - game.legDelay + (dayProgress / 30) * (1 - headwindDelay));
+  const effectiveLegDays = Math.max(0, game.legDay - game.legDelay + (dayProgress / dayLength) * (1 - headwindDelay));
   const legFraction = Math.min(1, effectiveLegDays / Math.max(1, stops[leg].minimumDaysToNext));
   const nextPoint = route[Math.min(leg + 1, route.length - 1)];
   const here = { x: route[leg].x + (nextPoint.x - route[leg].x) * legFraction, y: route[leg].y + (nextPoint.y - route[leg].y) * legFraction };
@@ -38,6 +40,22 @@ export default function Home() {
   });
   const highlightedPort = game.docked ? leg : Math.min(leg + 1, stops.length - 1);
   const sailing = !paused && !portOpen && !game.docked && !game.pirateEncounter && game.outcome === "playing" && leg < stops.length - 1;
+
+  function restForDay() {
+    if (!sailing) return;
+    dayProgressRef.current = 0;
+    setDayProgress(0);
+    update((state) => {
+      const rested = advance(state);
+      rested.legDay += 1;
+      rested.legDelay += 1;
+      rested.crewHealth = Math.min(100, rested.crewHealth + 6);
+      rested.morale = Math.min(100, rested.morale + 8);
+      if (rested.disease !== "None" && rested.crewHealth >= 80) rested.disease = "None";
+      rested.log.unshift("The crew rested for a day. Morale and health improved, but the ship made no headway.");
+      return { ...rested, log: rested.log.slice(0, 8) };
+    });
+  }
 
   const travelDay = useCallback(() => {
     if (game.outcome !== "playing" || game.docked || game.pirateEncounter || game.leg >= stops.length - 1) return;
@@ -73,14 +91,14 @@ export default function Home() {
     const timer = window.setInterval(() => {
       const elapsed = dayProgressRef.current + 1;
       dayProgressRef.current = elapsed;
-      if (elapsed >= 30) {
+      if (elapsed >= dayLength) {
         dayProgressRef.current = 0;
         setDayProgress(0);
         travelDay();
       } else setDayProgress(elapsed);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [ready, sailing, travelDay]);
+  }, [ready, sailing, travelDay, dayLength]);
 
   if (!ready) return <main className="game-screen" aria-busy="true">Loading saved voyage…</main>;
 
@@ -113,6 +131,15 @@ export default function Home() {
   }
 
   return <GameFrame title="The Portuguese Spice Route" subtitle="Lisbon · Goa · 1510" status={`Day ${game.turn} · ${location}`} footer={<>
+    <div className="daily-decisions" aria-label="Daily sailing decisions">
+      <label htmlFor="sailing-pace">Pace</label>
+      <select id="sailing-pace" value={game.pace} onChange={(event) => update((state) => ({ ...state, pace: event.target.value as typeof state.pace }))} disabled={!sailing}>
+        <option value="leisurely">Leisurely · 45 sec/day</option>
+        <option value="steady">Steady · 30 sec/day</option>
+        <option value="pressing">Press on · 20 sec/day</option>
+      </select>
+      <button className="game-button game-button--dark" onClick={restForDay} disabled={!sailing}>Rest a day</button>
+    </div>
     <button className="game-button game-button--gold" onClick={() => setPaused(!paused)} disabled={portOpen || game.docked || game.pirateEncounter || game.outcome !== "playing" || leg >= stops.length - 1}>{paused ? "Resume sailing" : sailing ? "Pause sailing" : game.docked ? "Trading post open" : game.pirateEncounter ? "Encounter underway" : portOpen ? "Route chart open" : "Voyage complete"}</button>
     <Link className="game-button game-button--dark" href="/cargo">Open ship & crew</Link>
     {leg === 2 && game.outcome === "playing" && <Link className="game-button game-button--gold" href="/feitoria">Open Goa market</Link>}
@@ -143,7 +170,7 @@ export default function Home() {
         </aside>
         <section className="map-event" aria-live="polite" aria-atomic="true"><strong>Daily event</strong><span>{game.log[0]}</span></section>
         <div className="map-compass">Voyage day {game.turn} · {game.wind} wind</div>
-        <div className="map-travel"><b>{location}</b><span>{leg < stops.length - 1 ? `${Math.max(0, (stops[leg].minimumDaysToNext + game.legDelay - game.legDay - dayProgress / 30)).toFixed(1)} days to ${stops[leg + 1].name}` : "Voyage complete"}</span><small>Minimum {stops[leg].minimumDaysToNext} days · off-course delay +{game.legDelay.toFixed(1)} days</small></div>
+        <div className="map-travel"><b>{location}</b><span>{leg < stops.length - 1 ? `${Math.max(0, (stops[leg].minimumDaysToNext + game.legDelay - game.legDay - dayProgress / dayLength)).toFixed(1)} days to ${stops[leg + 1].name}` : "Voyage complete"}</span><small>Minimum {stops[leg].minimumDaysToNext} days · off-course delay +{game.legDelay.toFixed(1)} days</small></div>
       </div>
       {portOpen && !game.pirateEncounter && <div className="map-dialog-backdrop" onClick={() => setPortOpen(false)}><section className="map-dialog map-dialog--port" role="dialog" aria-modal="true" aria-labelledby="port-title" onClick={(event) => event.stopPropagation()}><button className="dialog-close" onClick={() => setPortOpen(false)} aria-label="Close port window">×</button><p className="card-kicker">{activePort === leg && game.docked ? `Trading post · Day ${game.turn}` : "Route stop"}</p><h2 id="port-title">{stops[activePort].name}</h2>{activePort === leg && game.docked ? <PortMarket portIndex={leg} canTrade={game.outcome === "playing"} /> : <p>{activePort === leg ? "You are at sea. Close this chart to continue sailing." : "Planned stop · trade goods will be available when you dock."}</p>}<div className="port-actions">{activePort === leg && <Link className="game-button game-button--dark" href="/cargo">Ship & crew</Link>}<button className="game-button game-button--gold" onClick={activePort === leg && game.docked ? castOff : () => setPortOpen(false)}>{activePort === leg && game.docked ? "Depart this port" : "Close chart"}</button></div></section></div>}
       {game.pirateEncounter && <div className="map-dialog-backdrop"><section className="map-dialog" role="dialog" aria-modal="true"><p className="card-kicker">At sea · Day {game.turn}</p><h2>Pirates approach!</h2><p>Choose how your crew will respond.</p><div className="port-actions"><button className="game-button game-button--gold" onClick={() => answerPirates("fight")}>Fight · risk a crew member</button><button className="game-button game-button--dark" onClick={() => answerPirates("flee")} disabled={game.sails < 1}>Flee · lose a sail</button><button className="game-button game-button--dark" onClick={() => answerPirates("pay")}>Pay · 60 gold and cargo</button></div></section></div>}

@@ -121,6 +121,26 @@ a:focus-visible {
   background: var(--ink);
 }
 
+.daily-decisions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f5e5bd;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.daily-decisions select {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--gold);
+  background: #f5e7c3;
+  color: #342316;
+  font: inherit;
+}
+
+.daily-decisions select:disabled { opacity: .55; }
+
 .game-button {
   display: inline-flex;
   min-height: 42px;
@@ -624,6 +644,9 @@ a:focus-visible {
   .game-footer {
     flex-wrap: wrap;
   }
+
+  .daily-decisions { flex-wrap: wrap; justify-content: center; font-size: 11px; }
+  .daily-decisions select { min-height: 38px; padding: 6px; }
 
   .game-button {
     padding: 9px 12px;
