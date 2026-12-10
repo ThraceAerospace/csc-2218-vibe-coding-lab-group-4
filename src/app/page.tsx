@@ -102,7 +102,7 @@ export default function Home() {
   }
 
   return <GameFrame title="The Portuguese Spice Route" subtitle="Lisbon · Goa · 1510" status={`Day ${game.turn} · ${location}`} footer={<>
-    <button className="game-button game-button--gold" onClick={() => setPaused(!paused)} disabled={portOpen || game.pirateEncounter || game.outcome !== "playing" || leg >= stops.length - 1}>{paused ? "Resume sailing" : sailing ? "Pause sailing" : game.pirateEncounter ? "Encounter underway" : portOpen ? "Port actions open" : "Voyage complete"}</button>
+    <button className="game-button game-button--gold" onClick={() => setPaused(!paused)} disabled={portOpen || game.docked || game.pirateEncounter || game.outcome !== "playing" || leg >= stops.length - 1}>{paused ? "Resume sailing" : sailing ? "Pause sailing" : game.docked ? "Trading post open" : game.pirateEncounter ? "Encounter underway" : portOpen ? "Route chart open" : "Voyage complete"}</button>
     <Link className="game-button game-button--dark" href="/cargo">Open ship & crew</Link>
     {leg === 2 && game.outcome === "playing" && <Link className="game-button game-button--gold" href="/feitoria">Open Goa market</Link>}
     {game.outcome !== "playing" && <Link className="game-button game-button--gold" href="/lisbon">Voyage summary</Link>}

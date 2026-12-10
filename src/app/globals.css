@@ -416,7 +416,23 @@ a:focus-visible {
 .map-compass { left: 16px; text-transform: capitalize; }.map-travel { right: 16px; display: grid; text-align: right; }
 .map-dialog-backdrop { position: absolute; z-index: 8; inset: 0; display: grid; place-items: center; padding: 20px; background: #06101888; }
 .map-dialog { position: relative; width: min(100%, 460px); padding: 28px; border: 3px solid var(--gold); background: var(--parchment); color: var(--ink); box-shadow: 0 12px 42px #0009; text-align: center; }
+.map-dialog--port { width: min(96%, 820px); max-height: min(92%, 820px); overflow-y: auto; }
 .map-dialog h2 { margin: 5px 0 12px; }.map-dialog p { line-height: 1.5; }
+.port-market { margin: 12px 0 18px; text-align: left; }
+.port-market__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 12px; padding-bottom: 10px; border-bottom: 2px solid #b58a4e; }
+.port-market__heading h3 { margin: 2px 0 0; font-size: 23px; }
+.port-market__heading > span { padding: 6px 10px; border: 1px solid #947044; border-radius: 20px; color: #59452b; font-size: 12px; font-weight: 700; }
+.port-market__heading .card-kicker { margin: 0; }
+.port-market__table { border: 1px solid #bca373; background: #fff9e8; }
+.port-market__row { display: grid; grid-template-columns: minmax(120px, 1.4fr) 80px minmax(100px, 1fr) minmax(100px, 1fr); align-items: center; gap: 8px; min-height: 46px; padding: 5px 10px; border-bottom: 1px solid #e1d3b6; color: #342316; font-size: 14px; }
+.port-market__row:last-child { border-bottom: 0; }
+.port-market__row--head { min-height: 36px; background: #e8d7af; color: #52381f; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.port-market__row strong { display: grid; gap: 2px; }
+.port-market__row small { color: #6b5941; font-size: 11px; font-weight: 400; }
+.port-market__row .small-action { min-height: 34px; padding: 5px 7px; font-size: 12px; }
+.port-market__notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #eee3c4; }
+.port-market__gold { margin: 10px 0 0; text-align: right; }
+.port-market__bulk { width: 100%; margin-top: 10px; }
 .dialog-close { position: absolute; top: 5px; right: 10px; border: 0; background: transparent; color: var(--ink); font-size: 26px; cursor: pointer; }
 .port-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
 .seed-box { position: absolute; z-index: 6; top: 50%; left: 50%; display: flex; align-items: center; gap: 8px; padding: 8px; transform: translate(-50%, 54px); background: #172b34eF; color: #fff3c8; }
@@ -547,6 +563,11 @@ a:focus-visible {
 }
 
 @media (max-width: 640px) {
+  .map-dialog--port { width: 100%; max-height: 94%; padding: 22px 12px 14px; }
+  .port-market__row { grid-template-columns: minmax(78px, 1fr) 42px minmax(66px, .9fr) minmax(66px, .9fr); gap: 4px; padding: 5px 6px; font-size: 12px; }
+  .port-market__row--head { font-size: 10px; }
+  .port-market__row .small-action { min-height: 32px; padding: 4px 3px; font-size: 10px; }
+  .port-market__heading h3 { font-size: 19px; }
   .map-resource { top: auto; bottom: 66px; min-width: 0; padding: 8px; font-size: 11px; }
   .map-resource--left { left: 8px; }.map-resource--right { right: 8px; }
   .map-resource span:nth-of-type(n+4) { display: none; }

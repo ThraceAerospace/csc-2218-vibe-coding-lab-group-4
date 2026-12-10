@@ -25,14 +25,14 @@ export function PortMarket({ portIndex, canTrade }: { portIndex: number; canTrad
   const stop = voyage.stops[portIndex];
   const hasGoaAccess = portIndex !== 2 || game.portDisposition === "friendly";
 
-  function buy(item: Good) {
-    const cost = stop.prices[item];
+  function buy(item: Good, quantity = 1) {
+    const cost = stop.prices[item] * quantity;
     update((state) => {
-      if (!canTrade || state.gold < cost || !hasGoaAccess || (state.marketStock[portIndex]?.[item] ?? 0) < 1) return state;
-      const marketStock = { ...state.marketStock, [portIndex]: { ...state.marketStock[portIndex], [item]: state.marketStock[portIndex][item] - 1 } };
-      if (item === "pepper") return { ...state, gold: state.gold - cost, pepper: state.pepper + 1, marketStock, log: [`Bought 1 pepper crate at ${stop.name} for ${cost} gold.`, ...state.log].slice(0, 8) };
-      const tradeGoods = { ...state.tradeGoods, [item]: carried(state, item) + 1 };
-      return { ...state, gold: state.gold - cost, food: item === "food" ? state.food + 1 : state.food, wood: item === "wood" ? state.wood + 1 : state.wood, sails: item === "sails" ? state.sails + 1 : state.sails, tradeGoods, marketStock, log: [`Bought 1 ${goods.find((good) => good.key === item)?.unit} at ${stop.name} for ${cost} gold.`, ...state.log].slice(0, 8) };
+      if (!canTrade || state.gold < cost || !hasGoaAccess || (state.marketStock[portIndex]?.[item] ?? 0) < quantity) return state;
+      const marketStock = { ...state.marketStock, [portIndex]: { ...state.marketStock[portIndex], [item]: state.marketStock[portIndex][item] - quantity } };
+      if (item === "pepper") return { ...state, gold: state.gold - cost, pepper: state.pepper + quantity, marketStock, log: [`Bought ${quantity} pepper crate${quantity === 1 ? "" : "s"} at ${stop.name} for ${cost} gold.`, ...state.log].slice(0, 8) };
+      const tradeGoods = { ...state.tradeGoods, [item]: carried(state, item) + quantity };
+      return { ...state, gold: state.gold - cost, food: item === "food" ? state.food + quantity : state.food, wood: item === "wood" ? state.wood + quantity : state.wood, sails: item === "sails" ? state.sails + quantity : state.sails, tradeGoods, marketStock, log: [`Bought ${quantity} ${goods.find((good) => good.key === item)?.unit} at ${stop.name} for ${cost} gold.`, ...state.log].slice(0, 8) };
     });
   }
 
@@ -63,6 +63,7 @@ export function PortMarket({ portIndex, canTrade }: { portIndex: number; canTrad
         return <div className="port-market__row" role="row" key={item}><strong role="cell">{good.label}<small>{owned} aboard</small></strong><span role="cell">{stock}</span><button role="cell" className="small-action" disabled={!canTrade || !hasGoaAccess || !stock || game.gold < buyPrice} onClick={() => buy(item)}>Buy · {buyPrice}g</button><button role="cell" className="small-action" disabled={!canTrade || !hasGoaAccess || owned < 1} onClick={() => sell(item)}>Sell · {sellPrice}g</button></div>;
       })}
     </div>
+    {portIndex === 2 && <button className="game-button game-button--gold port-market__bulk" disabled={!canTrade || !hasGoaAccess || game.pepper >= voyage.requiredCargo || (game.marketStock[portIndex]?.pepper ?? 0) < voyage.requiredCargo - game.pepper || game.gold < stop.prices.pepper * (voyage.requiredCargo - game.pepper)} onClick={() => buy("pepper", voyage.requiredCargo - game.pepper)}>Buy voyage cargo · {Math.max(0, voyage.requiredCargo - game.pepper)} crates · {stop.prices.pepper * Math.max(0, voyage.requiredCargo - game.pepper)} gold</button>}
     <p className="port-market__gold">Purse: <strong>{game.gold} gold</strong></p>
   </section>;
 }
