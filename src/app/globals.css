@@ -405,7 +405,7 @@ a:focus-visible {
 .map-route polyline { fill: none; stroke: #a23e31; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 10 7; vector-effect: non-scaling-stroke; filter: drop-shadow(0 1px 1px #f6e7bf); }
 .map-ship--center { position: absolute; z-index: 4; left: 50%; top: 50%; width: clamp(110px, 16vw, 210px); height: auto; transform: translate(-50%, -50%); filter: drop-shadow(0 5px 7px #111); }
 .map-port-layer { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
-.map-port { position: absolute; z-index: 5; padding: 7px 10px; border: 1px solid #f2dfa9; border-radius: 999px; background: #71362beF; color: #fff5db; box-shadow: 0 2px 5px #0008; white-space: nowrap; cursor: pointer; font-weight: 700; pointer-events: auto; transform: translate(-50%, -130%); }
+.map-port { position: absolute; z-index: 5; padding: 7px 10px; border: 1px solid #f2dfa9; border-radius: 999px; background: #71362beF; color: #fff5db; box-shadow: 0 2px 5px #0008; white-space: nowrap; cursor: pointer; font-weight: 700; pointer-events: auto; transform: translate(-50%, -130%); transition: left 1s linear, top 1s linear; }
 .map-port::after { position: absolute; bottom: -7px; left: 50%; width: 0; height: 0; border-top: 7px solid #71362b; border-right: 6px solid transparent; border-left: 6px solid transparent; content: ""; transform: translateX(-50%); }
 .map-port--active { border-color: #fff0ba; background: #c68a35; color: #241909; font-weight: 700; }
 .map-port--active::after { border-top-color: #c68a35; }
