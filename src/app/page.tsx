@@ -9,7 +9,7 @@ import { PortMarket } from "./port-market";
 import voyage from "../data/voyages/portuguese.json";
 
 const stops = voyage.stops;
-const route = [{ x: 18, y: 22 }, { x: 33, y: 58 }, { x: 52, y: 76 }, { x: 70, y: 58 }, { x: 82, y: 27 }];
+const route = voyage.stops.map((stop) => stop.mapPosition);
 
 export default function Home() {
   const { game, ready, start, update } = useGame();
@@ -22,23 +22,29 @@ export default function Home() {
   const leg = Math.min(game.leg, stops.length - 1);
   const location = stops[leg].name;
   const activePort = selectedPort ?? leg;
-  const forecast = (game.seed * 9301 + (game.turn + 1) * 49297) % 233280 / 233280;
-  const forecastWind = forecast < 0.28 ? "favorable" : forecast > 0.76 ? "headwind" : "steady";
-  const dailySpeed = forecastWind === "favorable" ? 1.25 : forecastWind === "headwind" ? 0.75 : 1;
-  const legFraction = Math.min(1, (game.legDay + dayProgress / 30 * dailySpeed) / Math.max(1, stops[leg].daysToNext));
+  const headwindDelay = game.wind === "headwind" ? 0.5 : 0;
+  const effectiveLegDays = Math.max(0, game.legDay - game.legDelay + (dayProgress / 30) * (1 - headwindDelay));
+  const legFraction = Math.min(1, effectiveLegDays / Math.max(1, stops[leg].minimumDaysToNext));
   const nextPoint = route[Math.min(leg + 1, route.length - 1)];
   const here = { x: route[leg].x + (nextPoint.x - route[leg].x) * legFraction, y: route[leg].y + (nextPoint.y - route[leg].y) * legFraction };
-  const portIndices = [0, 1, 2, 3, 4];
+  const portNames = [...new Set(stops.map((stop) => stop.name))];
+  const portIndices = portNames.map((name) => {
+    const upcoming = stops.findIndex((stop, index) => index >= leg && stop.name === name);
+    return upcoming >= 0 ? upcoming : stops.findIndex((stop) => stop.name === name);
+  });
+  const highlightedPort = game.docked ? leg : Math.min(leg + 1, stops.length - 1);
   const sailing = !paused && !portOpen && !game.docked && !game.pirateEncounter && game.outcome === "playing" && leg < stops.length - 1;
 
   const travelDay = useCallback(() => {
     if (game.outcome !== "playing" || game.docked || game.pirateEncounter || game.leg >= stops.length - 1) return;
     const moved = advance(game);
     if (moved.outcome === "playing") {
-      moved.legDay += moved.wind === "favorable" ? 1.25 : moved.wind === "headwind" ? 0.75 : 1;
-      if (moved.legDay >= stops[game.leg].daysToNext) {
+      moved.legDay += 1;
+      if (game.wind === "headwind") moved.legDelay += 0.5;
+      if (moved.legDay - moved.legDelay >= stops[game.leg].minimumDaysToNext) {
         moved.leg = Math.min(stops.length - 1, game.leg + 1);
         moved.legDay = 0;
+        moved.legDelay = 0;
         moved.docked = true;
         moved.log.unshift(`Landfall at ${stops[moved.leg].name}.`);
         if (moved.leg === stops.length - 1) {
@@ -84,8 +90,9 @@ export default function Home() {
         else { const stolen = Math.min(moved.pepper, 20); moved.pepper -= stolen; moved.wood = Math.max(0, moved.wood - 2); moved.log.unshift(`The pirates ransacked the hold, stealing ${stolen} pepper and damaging the ship.`); if (stolen > 0 && moved.pepper === 0) moved.outcome = "lost"; }
       } else if (choice === "flee") {
         moved.sails = Math.max(0, moved.sails - 1);
-        if (roll > 0.65) { moved.crew = Math.max(0, moved.crew - 1); moved.food = Math.max(0, moved.food - 20); moved.log.unshift("The pirates caught the ship during its escape, killing a sailor and stealing provisions."); }
-        else moved.log.unshift("You escaped the pirates, but the chase cost you a sail.");
+        moved.legDelay += 1;
+        if (roll > 0.65) { moved.crew = Math.max(0, moved.crew - 1); moved.food = Math.max(0, moved.food - 20); moved.log.unshift("The pirates caught the ship during its escape, killing a sailor, stealing provisions, and costing a day."); }
+        else moved.log.unshift("You escaped the pirates, but the chase cost you a sail and a day.");
       } else {
         moved.gold = Math.max(0, moved.gold - 60); moved.pepper = Math.max(0, moved.pepper - 3);
         moved.log.unshift("You paid the pirates to leave. They took 60 gold and 3 pepper.");
@@ -111,24 +118,28 @@ export default function Home() {
       <div className="voyage-map" aria-label={`Voyage map, ${location}`}>
         <div className="map-world" style={{ transform: `translate(calc(50% - ${here.x}%), calc(50% - ${here.y}%))` }}>
           <svg className="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={route.map((point) => `${point.x},${point.y}`).join(" ")} /></svg>
-          {portIndices.map((index) => <button key={index} className={`map-port ${index === leg ? "map-port--active" : ""}`} style={{ left: `${route[index].x}%`, top: `${route[index].y}%` }} onClick={() => visitPort(index)} aria-label={`Open ${stops[index].name} port`}>{stops[index].name}</button>)}
         </div>
         <Image className="map-ship map-ship--center" src="/newboat2.png" alt="Your ship" width={111} height={115} />
+        <div className="map-port-layer">{portIndices.map((index) => <button key={stops[index].name} className={`map-port ${index === highlightedPort ? "map-port--active" : ""}`} style={{ left: `calc(50% + ${(route[index].x - here.x) * 2}%)`, top: `calc(50% + ${(route[index].y - here.y) * 2}%)` }} onClick={() => visitPort(index)} aria-label={`Open ${stops[index].name} trading post`}>{stops[index].name}</button>)}</div>
         <div className="map-resource map-resource--left"><b>SHIP STORES</b><span>🪙 {game.gold} gold</span><span>🥖 {game.food} food</span><span>👥 {game.crew} crew · {game.morale}% morale</span><span>🌶️ {game.pepper} pepper</span></div>
-        <aside className="map-crew-panel" aria-label="Crew health and voyage mechanics">
-          <h2>Crew & mechanics</h2>
-          <div className="crew-meter"><span><b>Crew health</b><strong>{game.crewHealth}%</strong></span><progress max={100} value={game.crewHealth} aria-label={`Crew health ${game.crewHealth}%`} /></div>
-          <div className="crew-meter"><span><b>Morale</b><strong>{game.morale}%</strong></span><progress max={100} value={game.morale} aria-label={`Crew morale ${game.morale}%`} /></div>
-          <div className="crew-condition"><span>Members aboard</span><strong>{game.crew}</strong></div>
-          <div className="crew-condition"><span>Condition</span><strong>{game.disease}</strong></div>
-          <div className="crew-condition"><span>Food each day</span><strong>{game.wind === "headwind" ? 10 : 8} rations</strong></div>
-          <div className="crew-condition"><span>Wages each day</span><strong>{game.crew * game.payRate} gold</strong></div>
-          <div className="crew-condition"><span>Current wind</span><strong>{game.wind}</strong></div>
+        <aside className="map-vessel-panel" aria-label="Vessel, crew health, and voyage mechanics">
+          <h2>Vessel & crew</h2>
+          <div className="vessel-condition"><span>Hull integrity</span><strong>{game.health}%</strong></div>
+          <progress className="status-meter" max={100} value={game.health} aria-label={`Hull integrity ${game.health}%`} />
+          <div className="vessel-condition"><span>Rigging & stores</span><strong>{game.sails} sails · {game.wood} wood</strong></div>
+          <div className="vessel-condition"><span>Navigation</span><strong>Compass {game.compass}% · Map {game.map}%</strong></div>
+          <div className="vessel-panel__divider" />
+          <div className="vessel-condition"><span>Crew aboard</span><strong>{game.crew}</strong></div>
+          <div className="vessel-condition"><span>Crew health</span><strong>{game.crewHealth}%</strong></div>
+          <progress className="status-meter" max={100} value={game.crewHealth} aria-label={`Crew health ${game.crewHealth}%`} />
+          <div className="vessel-condition"><span>Morale</span><strong>{game.morale}%</strong></div>
+          <progress className="status-meter" max={100} value={game.morale} aria-label={`Crew morale ${game.morale}%`} />
+          <div className="vessel-condition"><span>Illness</span><strong>{game.disease}</strong></div>
+          <div className="vessel-condition"><span>Daily rations · wages</span><strong>{game.wind === "headwind" ? 10 : 8} food · {game.crew * game.payRate} gold</strong></div>
         </aside>
-        <div className="map-resource map-resource--right"><b>VESSEL</b><span>⛵ {game.sails} sails · 🪵 {game.wood} wood</span><span>❤️ {game.health}% hull</span><span>🧭 Compass {game.compass}% · Map {game.map}%</span></div>
         <section className="map-event" aria-live="polite" aria-atomic="true"><strong>Daily event</strong><span>{game.log[0]}</span></section>
-        <div className="map-compass">Day {game.turn} · {game.wind} wind</div>
-        <div className="map-travel"><b>{location}</b><span>{leg < stops.length - 1 ? `${(game.legDay + dayProgress / 30 * dailySpeed).toFixed(1)} / ${stops[leg].daysToNext} days to ${stops[leg + 1].name}` : "Voyage complete"}</span><small>1 in-game day ≈ 30 seconds</small></div>
+        <div className="map-compass">Voyage day {game.turn} · {game.wind} wind</div>
+        <div className="map-travel"><b>{location}</b><span>{leg < stops.length - 1 ? `${Math.max(0, (stops[leg].minimumDaysToNext + game.legDelay - game.legDay - dayProgress / 30)).toFixed(1)} days to ${stops[leg + 1].name}` : "Voyage complete"}</span><small>Minimum {stops[leg].minimumDaysToNext} days · off-course delay +{game.legDelay.toFixed(1)} days</small></div>
       </div>
       {portOpen && !game.pirateEncounter && <div className="map-dialog-backdrop" onClick={() => setPortOpen(false)}><section className="map-dialog map-dialog--port" role="dialog" aria-modal="true" aria-labelledby="port-title" onClick={(event) => event.stopPropagation()}><button className="dialog-close" onClick={() => setPortOpen(false)} aria-label="Close port window">×</button><p className="card-kicker">{activePort === leg && game.docked ? `Trading post · Day ${game.turn}` : "Route stop"}</p><h2 id="port-title">{stops[activePort].name}</h2>{activePort === leg && game.docked ? <PortMarket portIndex={leg} canTrade={game.outcome === "playing"} /> : <p>{activePort === leg ? "You are at sea. Close this chart to continue sailing." : "Planned stop · trade goods will be available when you dock."}</p>}<div className="port-actions">{activePort === leg && <Link className="game-button game-button--dark" href="/cargo">Ship & crew</Link>}<button className="game-button game-button--gold" onClick={activePort === leg && game.docked ? castOff : () => setPortOpen(false)}>{activePort === leg && game.docked ? "Depart this port" : "Close chart"}</button></div></section></div>}
       {game.pirateEncounter && <div className="map-dialog-backdrop"><section className="map-dialog" role="dialog" aria-modal="true"><p className="card-kicker">At sea · Day {game.turn}</p><h2>Pirates approach!</h2><p>Choose how your crew will respond.</p><div className="port-actions"><button className="game-button game-button--gold" onClick={() => answerPirates("fight")}>Fight · risk a crew member</button><button className="game-button game-button--dark" onClick={() => answerPirates("flee")} disabled={game.sails < 1}>Flee · lose a sail</button><button className="game-button game-button--dark" onClick={() => answerPirates("pay")}>Pay · 60 gold and cargo</button></div></section></div>}

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import voyage from "../data/voyages/portuguese.json";
 
 export type GameState = {
-  seed: number; turn: number; leg: number; legDay: number; docked: boolean; wind: "favorable" | "steady" | "headwind"; pirateEncounter: boolean; gold: number; food: number; wood: number;
+  seed: number; turn: number; leg: number; legDay: number; legDelay: number; docked: boolean; wind: "favorable" | "steady" | "headwind"; pirateEncounter: boolean; gold: number; food: number; wood: number;
   sails: number; compass: number; map: number; pepper: number; crew: number; payRate: number;
   morale: number; health: number; crewHealth: number; disease: string; trust: number; portDisposition: "friendly" | "hostile"; outcome: "playing" | "won" | "lost";
   tradeGoods: { wood: number; sails: number; rope: number; food: number; gunpowder: number; tools: number };
@@ -13,7 +13,7 @@ export type GameState = {
 };
 
 export const freshGame = (seed: number): GameState => ({
-  seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, legDay: 0, docked: true, wind: "steady", pirateEncounter: false, ...voyage.resources, pepper: 0,
+  seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, legDay: 0, legDelay: 0, docked: true, wind: "steady", pirateEncounter: false, ...voyage.resources, pepper: 0,
   crew: 12, payRate: 2, morale: 80, health: 100, crewHealth: 100, disease: "None", trust: 50, portDisposition: seed % 5 === 0 ? "hostile" : "friendly", outcome: "playing",
   tradeGoods: { wood: voyage.resources.wood, sails: voyage.resources.sails, rope: 0, food: voyage.resources.food, gunpowder: 4, tools: 0 },
   marketStock: Object.fromEntries(voyage.stops.map((stop, index) => [index, { ...stop.stock }])), log: ["A new voyage leaves Lisbon."]
@@ -32,7 +32,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as GameState;
-          setGame({ ...parsed, legDay: parsed.legDay ?? 0, docked: parsed.docked ?? true, crewHealth: parsed.crewHealth ?? parsed.health ?? 100, wind: parsed.wind ?? "steady", pirateEncounter: parsed.pirateEncounter ?? false, portDisposition: parsed.portDisposition ?? "friendly", tradeGoods: parsed.tradeGoods ?? { wood: parsed.wood, sails: parsed.sails, rope: 0, food: parsed.food, gunpowder: 4, tools: 0 }, marketStock: parsed.marketStock ?? Object.fromEntries(voyage.stops.map((stop, index) => [index, { ...stop.stock }])) });
+          setGame({ ...parsed, legDay: parsed.legDay ?? 0, legDelay: parsed.legDelay ?? 0, docked: parsed.docked ?? true, crewHealth: parsed.crewHealth ?? parsed.health ?? 100, wind: parsed.wind ?? "steady", pirateEncounter: parsed.pirateEncounter ?? false, portDisposition: parsed.portDisposition ?? "friendly", tradeGoods: parsed.tradeGoods ?? { wood: parsed.wood, sails: parsed.sails, rope: 0, food: parsed.food, gunpowder: 4, tools: 0 }, marketStock: parsed.marketStock ?? Object.fromEntries(voyage.stops.map((stop, index) => [index, { ...stop.stock }])) });
         }
       }
       catch { localStorage.removeItem(STORAGE_KEY); }
@@ -65,7 +65,7 @@ export function advance(state: GameState): GameState {
     const event = (state.seed + state.turn) % 7;
     if (event === 0) {
       next.wood = Math.max(0, next.wood - 2); next.health = Math.max(0, next.health - 12);
-      next.legDay = Math.max(0, next.legDay - 1);
+      next.legDelay += 1;
       if (rand > 0.5) { next.crew = Math.max(0, next.crew - 1); next.log.unshift("A storm swept a crew member overboard."); }
       next.log.unshift("A storm damaged the hull and drove the ship off course. Lost 2 wood and one day of progress.");
     }
@@ -75,8 +75,8 @@ export function advance(state: GameState): GameState {
     if (event === 4) { next.pirateEncounter = true; next.log.unshift("Pirate sails appear on the horizon! Choose how to respond."); }
     if (event === 5) { next.crew = Math.max(0, next.crew - 1); next.morale = Math.max(0, next.morale - 15); next.log.unshift("A crew member was lost in heavy seas."); }
     if (event === 6) {
-      next.sails = Math.max(0, next.sails - 1); next.map = Math.max(0, next.map - 10); next.health = Math.max(0, next.health - 8);
-      next.log.unshift("A storm tore a sail, damaged the ship, and ruined part of the navigation map.");
+      next.sails = Math.max(0, next.sails - 1); next.map = Math.max(0, next.map - 10); next.health = Math.max(0, next.health - 8); next.legDelay += 1;
+      next.log.unshift("A storm tore a sail, damaged the ship, ruined part of the navigation map, and added a day off course.");
     }
   } else next.log.unshift("The voyage continues under clear skies.");
   if (next.health <= 0 || next.crewHealth <= 0 || next.crew <= 0 || next.wood <= 0 || next.gold === 0) { next.outcome = "lost"; next.log.unshift("The voyage has failed."); }

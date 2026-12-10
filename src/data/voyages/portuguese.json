@@ -6,11 +6,11 @@
   "destination": "Goa",
   "requiredCargo": 20,
   "stops": [
-    { "name": "Lisbon", "daysToNext": 5, "prices": { "food": 2, "wood": 4, "sails": 10, "rope": 4, "gunpowder": 11, "tools": 7, "pepper": 16 }, "stock": { "food": 100, "wood": 18, "sails": 4, "rope": 20, "gunpowder": 30, "tools": 12, "pepper": 0 } },
-    { "name": "Cape of Good Hope", "daysToNext": 8, "prices": { "food": 3, "wood": 6, "sails": 14, "rope": 6, "gunpowder": 14, "tools": 9, "pepper": 20 }, "stock": { "food": 45, "wood": 8, "sails": 2, "rope": 10, "gunpowder": 16, "tools": 6, "pepper": 0 } },
-    { "name": "Goa", "daysToNext": 8, "prices": { "food": 3, "wood": 5, "sails": 12, "rope": 5, "gunpowder": 13, "tools": 8, "pepper": 12 }, "stock": { "food": 70, "wood": 14, "sails": 4, "rope": 18, "gunpowder": 28, "tools": 12, "pepper": 60 } },
-    { "name": "Cape of Good Hope", "daysToNext": 5, "prices": { "food": 4, "wood": 7, "sails": 16, "rope": 7, "gunpowder": 16, "tools": 11, "pepper": 22 }, "stock": { "food": 32, "wood": 5, "sails": 1, "rope": 8, "gunpowder": 12, "tools": 4, "pepper": 0 } },
-    { "name": "Lisbon", "daysToNext": 0, "prices": { "food": 2, "wood": 4, "sails": 10, "rope": 4, "gunpowder": 11, "tools": 7, "pepper": 18 }, "stock": { "food": 100, "wood": 18, "sails": 4, "rope": 20, "gunpowder": 30, "tools": 12, "pepper": 0 } }
+    { "name": "Lisbon", "coordinates": { "latitude": 38.7223, "longitude": -9.1393 }, "mapPosition": { "x": 19, "y": 34 }, "minimumDaysToNext": 5, "prices": { "food": 2, "wood": 4, "sails": 10, "rope": 4, "gunpowder": 11, "tools": 7, "pepper": 16 }, "stock": { "food": 100, "wood": 18, "sails": 4, "rope": 20, "gunpowder": 30, "tools": 12, "pepper": 0 } },
+    { "name": "Cape of Good Hope", "coordinates": { "latitude": -34.3568, "longitude": 18.4740 }, "mapPosition": { "x": 51, "y": 81 }, "minimumDaysToNext": 8, "prices": { "food": 3, "wood": 6, "sails": 14, "rope": 6, "gunpowder": 14, "tools": 9, "pepper": 20 }, "stock": { "food": 45, "wood": 8, "sails": 2, "rope": 10, "gunpowder": 16, "tools": 6, "pepper": 0 } },
+    { "name": "Goa", "coordinates": { "latitude": 15.503, "longitude": 73.912 }, "mapPosition": { "x": 82, "y": 33 }, "minimumDaysToNext": 8, "prices": { "food": 3, "wood": 5, "sails": 12, "rope": 5, "gunpowder": 13, "tools": 8, "pepper": 12 }, "stock": { "food": 70, "wood": 14, "sails": 4, "rope": 18, "gunpowder": 28, "tools": 12, "pepper": 60 } },
+    { "name": "Cape of Good Hope", "coordinates": { "latitude": -34.3568, "longitude": 18.4740 }, "mapPosition": { "x": 51, "y": 81 }, "minimumDaysToNext": 5, "prices": { "food": 4, "wood": 7, "sails": 16, "rope": 7, "gunpowder": 16, "tools": 11, "pepper": 22 }, "stock": { "food": 32, "wood": 5, "sails": 1, "rope": 8, "gunpowder": 12, "tools": 4, "pepper": 0 } },
+    { "name": "Lisbon", "coordinates": { "latitude": 38.7223, "longitude": -9.1393 }, "mapPosition": { "x": 19, "y": 34 }, "minimumDaysToNext": 0, "prices": { "food": 2, "wood": 4, "sails": 10, "rope": 4, "gunpowder": 11, "tools": 7, "pepper": 18 }, "stock": { "food": 100, "wood": 18, "sails": 4, "rope": 20, "gunpowder": 30, "tools": 12, "pepper": 0 } }
   ],
   "eventChance": 0.65,
   "resources": { "gold": 1400, "food": 280, "wood": 16, "sails": 3, "compass": 100, "map": 100 }
