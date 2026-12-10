@@ -90,7 +90,7 @@ export default function Home() {
         moved.gold = Math.max(0, moved.gold - 60); moved.pepper = Math.max(0, moved.pepper - 3);
         moved.log.unshift("You paid the pirates to leave. They took 60 gold and 3 pepper.");
       }
-      if (moved.health <= 0 || moved.crew <= 0 || moved.wood <= 0 || moved.gold <= 0) moved.outcome = "lost";
+      if (moved.health <= 0 || moved.crewHealth <= 0 || moved.crew <= 0 || moved.wood <= 0 || moved.gold <= 0) moved.outcome = "lost";
       if (moved.outcome === "lost") moved.log.unshift("The voyage has failed.");
       return moved;
     });
@@ -115,7 +115,17 @@ export default function Home() {
         </div>
         <Image className="map-ship map-ship--center" src="/newboat2.png" alt="Your ship" width={111} height={115} />
         <div className="map-resource map-resource--left"><b>SHIP STORES</b><span>🪙 {game.gold} gold</span><span>🥖 {game.food} food</span><span>👥 {game.crew} crew · {game.morale}% morale</span><span>🌶️ {game.pepper} pepper</span></div>
-        <div className="map-resource map-resource--right"><b>VESSEL</b><span>⛵ {game.sails} sails · 🪵 {game.wood} wood</span><span>❤️ {game.health}% hull</span><span>🧭 Compass {game.compass}% · Map {game.map}%</span><span>⚕ {game.disease}</span></div>
+        <aside className="map-crew-panel" aria-label="Crew health and voyage mechanics">
+          <h2>Crew & mechanics</h2>
+          <div className="crew-meter"><span><b>Crew health</b><strong>{game.crewHealth}%</strong></span><progress max={100} value={game.crewHealth} aria-label={`Crew health ${game.crewHealth}%`} /></div>
+          <div className="crew-meter"><span><b>Morale</b><strong>{game.morale}%</strong></span><progress max={100} value={game.morale} aria-label={`Crew morale ${game.morale}%`} /></div>
+          <div className="crew-condition"><span>Members aboard</span><strong>{game.crew}</strong></div>
+          <div className="crew-condition"><span>Condition</span><strong>{game.disease}</strong></div>
+          <div className="crew-condition"><span>Food each day</span><strong>{game.wind === "headwind" ? 10 : 8} rations</strong></div>
+          <div className="crew-condition"><span>Wages each day</span><strong>{game.crew * game.payRate} gold</strong></div>
+          <div className="crew-condition"><span>Current wind</span><strong>{game.wind}</strong></div>
+        </aside>
+        <div className="map-resource map-resource--right"><b>VESSEL</b><span>⛵ {game.sails} sails · 🪵 {game.wood} wood</span><span>❤️ {game.health}% hull</span><span>🧭 Compass {game.compass}% · Map {game.map}%</span></div>
         <section className="map-event" aria-live="polite" aria-atomic="true"><strong>Daily event</strong><span>{game.log[0]}</span></section>
         <div className="map-compass">Day {game.turn} · {game.wind} wind</div>
         <div className="map-travel"><b>{location}</b><span>{leg < stops.length - 1 ? `${(game.legDay + dayProgress / 30 * dailySpeed).toFixed(1)} / ${stops[leg].daysToNext} days to ${stops[leg + 1].name}` : "Voyage complete"}</span><small>1 in-game day ≈ 30 seconds</small></div>

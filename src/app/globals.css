@@ -409,6 +409,16 @@ a:focus-visible {
 .map-resource { position: absolute; z-index: 5; top: 16px; display: grid; gap: 6px; min-width: 155px; padding: 13px 16px; border: 2px solid #79552f; border-radius: 3px; background: linear-gradient(135deg, #f5e7c3, #e5d09e); color: #342316; box-shadow: 0 4px 14px #0008, inset 0 0 0 2px #fff4d8; font-size: 14px; }
 .map-resource b { color: #684522; font-size: 11px; letter-spacing: .1em; }
 .map-resource--left { left: 16px; }.map-resource--right { right: 16px; }
+.map-crew-panel { position: absolute; z-index: 5; top: 155px; left: 16px; display: grid; gap: 9px; width: 204px; padding: 13px 15px; border: 2px solid #79552f; border-radius: 3px; background: linear-gradient(135deg, #f5e7c3, #e5d09e); color: #342316; box-shadow: 0 4px 14px #0008, inset 0 0 0 2px #fff4d8; }
+.map-crew-panel h2 { margin: 0 0 2px; color: #684522; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+.crew-meter { display: grid; gap: 4px; }
+.crew-meter > span,.crew-condition { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.crew-meter strong,.crew-condition strong { text-align: right; text-transform: capitalize; }
+.crew-meter progress { display: block; width: 100%; height: 9px; overflow: hidden; border: 1px solid #79552f; border-radius: 5px; background: #fdf6dc; accent-color: #54734a; }
+.crew-meter progress::-webkit-progress-bar { background: #fdf6dc; }
+.crew-meter progress::-webkit-progress-value { background: #54734a; }
+.crew-meter progress::-moz-progress-bar { background: #54734a; }
+.crew-condition { padding-top: 5px; border-top: 1px solid #c8ad78; }
 .map-event { position: absolute; z-index: 5; top: 16px; left: 50%; display: grid; gap: 6px; width: min(60%, 760px); margin: 0; padding: 15px 22px; transform: translateX(-50%); border: 2px solid #79552f; border-radius: 3px; background: linear-gradient(135deg, #f5e7c3, #e5d09e); color: #342316; box-shadow: 0 5px 20px #0009, inset 0 0 0 2px #fff4d8; text-align: center; }
 .map-event strong { color: #684522; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .map-event span { font-size: clamp(16px, 1.4vw, 20px); font-weight: 700; line-height: 1.4; }
@@ -563,6 +573,10 @@ a:focus-visible {
 }
 
 @media (max-width: 640px) {
+  .map-crew-panel { top: 140px; left: 8px; gap: 6px; width: min(190px, 48vw); padding: 9px; }
+  .map-crew-panel h2 { font-size: 11px; }
+  .crew-meter > span,.crew-condition { font-size: 10px; }
+  .crew-meter progress { height: 7px; }
   .map-dialog--port { width: 100%; max-height: 94%; padding: 22px 12px 14px; }
   .port-market__row { grid-template-columns: minmax(78px, 1fr) 42px minmax(66px, .9fr) minmax(66px, .9fr); gap: 4px; padding: 5px 6px; font-size: 12px; }
   .port-market__row--head { font-size: 10px; }
