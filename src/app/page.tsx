@@ -117,7 +117,7 @@ export default function Home() {
     <div className="game-dashboard map-dashboard">
       <div className="voyage-map" aria-label={`Voyage map, ${location}`}>
         <div className="map-world" style={{ transform: `translate(calc(50% - ${here.x}%), calc(50% - ${here.y}%))` }}>
-          <svg className="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={route.map((point) => `${point.x},${point.y}`).join(" ")} /></svg>
+          <svg className="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={route.map((point) => `${point.x},${point.y}`).join(" ")} strokeDasharray="4px 10px" /></svg>
         </div>
         <Image className="map-ship map-ship--center" src="/newboat2.png" alt="Your ship" width={111} height={115} />
         <div className="map-port-layer">{portIndices.map((index) => <button key={stops[index].name} className={`map-port ${index === highlightedPort ? "map-port--active" : ""}`} style={{ left: `calc(50% + ${(route[index].x - here.x) * 2}%)`, top: `calc(50% + ${(route[index].y - here.y) * 2}%)` }} onClick={() => visitPort(index)} aria-label={`Open ${stops[index].name} trading post`}>{stops[index].name}</button>)}</div>
