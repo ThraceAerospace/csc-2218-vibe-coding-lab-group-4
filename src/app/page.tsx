@@ -27,6 +27,10 @@ export default function Home() {
   const legFraction = Math.min(1, effectiveLegDays / Math.max(1, stops[leg].minimumDaysToNext));
   const nextPoint = route[Math.min(leg + 1, route.length - 1)];
   const here = { x: route[leg].x + (nextPoint.x - route[leg].x) * legFraction, y: route[leg].y + (nextPoint.y - route[leg].y) * legFraction };
+  const mapOffsetX = Math.min(0, Math.max(-100, 50 - here.x * 2));
+  const mapOffsetY = Math.min(0, Math.max(-100, 50 - here.y * 2));
+  const shipScreenX = here.x * 2 + mapOffsetX;
+  const shipScreenY = here.y * 2 + mapOffsetY;
   const portNames = [...new Set(stops.map((stop) => stop.name))];
   const portIndices = portNames.map((name) => {
     const upcoming = stops.findIndex((stop, index) => index >= leg && stop.name === name);
@@ -116,11 +120,11 @@ export default function Home() {
   </>}>
     <div className="game-dashboard map-dashboard">
       <div className="voyage-map" aria-label={`Voyage map, ${location}`}>
-        <div className="map-world" style={{ transform: `translate(calc(50% - ${here.x}%), calc(50% - ${here.y}%))` }}>
+        <div className="map-world" style={{ left: `${mapOffsetX}%`, top: `${mapOffsetY}%` }}>
           <svg className="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={route.map((point) => `${point.x},${point.y}`).join(" ")} strokeDasharray="4px 10px" /></svg>
         </div>
-        <Image className="map-ship map-ship--center" src="/newboat2.png" alt="Your ship" width={111} height={115} />
-        <div className="map-port-layer">{portIndices.map((index) => <button key={stops[index].name} className={`map-port ${index === highlightedPort ? "map-port--active" : ""}`} style={{ left: `calc(50% + ${(route[index].x - here.x) * 2}%)`, top: `calc(50% + ${(route[index].y - here.y) * 2}%)` }} onClick={() => visitPort(index)} aria-label={`Open ${stops[index].name} trading post`}>{stops[index].name}</button>)}</div>
+        <Image className="map-ship map-ship--center" style={{ left: `${shipScreenX}%`, top: `${shipScreenY}%` }} src="/newboat2.png" alt="Your ship" width={111} height={115} />
+        <div className="map-port-layer">{portIndices.map((index) => <button key={stops[index].name} className={`map-port ${index === highlightedPort ? "map-port--active" : ""}`} style={{ left: `${route[index].x * 2 + mapOffsetX}%`, top: `${route[index].y * 2 + mapOffsetY}%` }} onClick={() => visitPort(index)} aria-label={`Open ${stops[index].name} trading post`}>{stops[index].name}</button>)}</div>
         <div className="map-resource map-resource--left"><b>SHIP STORES</b><span>🪙 {game.gold} gold</span><span>🥖 {game.food} food</span><span>👥 {game.crew} crew · {game.morale}% morale</span><span>🌶️ {game.pepper} pepper</span></div>
         <aside className="map-vessel-panel" aria-label="Vessel, crew health, and voyage mechanics">
           <h2>Vessel & crew</h2>
