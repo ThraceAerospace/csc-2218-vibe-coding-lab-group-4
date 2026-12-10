@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import voyage from "../data/voyages/portuguese.json";
 
 export type GameState = {
-  seed: number; turn: number; leg: number; gold: number; food: number; wood: number;
+  seed: number; turn: number; leg: number; legDay: number; wind: "favorable" | "steady" | "headwind"; pirateEncounter: boolean; gold: number; food: number; wood: number;
   sails: number; compass: number; map: number; pepper: number; crew: number; payRate: number;
   morale: number; health: number; disease: string; trust: number; outcome: "playing" | "won" | "lost";
   tradeGoods: { wood: number; sails: number; rope: number; food: number; gunpowder: number; tools: number };
@@ -12,7 +12,7 @@ export type GameState = {
 };
 
 export const freshGame = (seed: number): GameState => ({
-  seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, ...voyage.resources, pepper: 0,
+  seed: Math.abs(Math.floor(seed)) || 1, turn: 0, leg: 0, legDay: 0, wind: "steady", pirateEncounter: false, ...voyage.resources, pepper: 0,
   crew: 12, payRate: 2, morale: 80, health: 100, disease: "None", trust: 50, outcome: "playing",
   tradeGoods: { wood: voyage.resources.wood, sails: voyage.resources.sails, rope: 0, food: voyage.resources.food, gunpowder: 4, tools: 0 }, log: ["A new voyage leaves Lisbon."]
 });
@@ -30,7 +30,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as GameState;
-          setGame({ ...parsed, tradeGoods: parsed.tradeGoods ?? { wood: parsed.wood, sails: parsed.sails, rope: 0, food: parsed.food, gunpowder: 4, tools: 0 } });
+          setGame({ ...parsed, legDay: parsed.legDay ?? 0, wind: parsed.wind ?? "steady", pirateEncounter: parsed.pirateEncounter ?? false, tradeGoods: parsed.tradeGoods ?? { wood: parsed.wood, sails: parsed.sails, rope: 0, food: parsed.food, gunpowder: 4, tools: 0 } });
         }
       }
       catch { localStorage.removeItem(STORAGE_KEY); }
@@ -46,17 +46,20 @@ export function useGame() { const context = useContext(GameContext); if (!contex
 
 export function advance(state: GameState): GameState {
   if (state.outcome !== "playing") return state;
-  const next = { ...state, turn: state.turn + 1, food: Math.max(0, state.food - 8), gold: Math.max(0, state.gold - state.crew * state.payRate), log: [...state.log] };
+  const next = { ...state, turn: state.turn + 1, food: Math.max(0, state.food - (state.wind === "headwind" ? 10 : 8)), gold: Math.max(0, state.gold - state.crew * state.payRate), log: [...state.log] };
   const rand = (state.seed * 9301 + (state.turn + 1) * 49297) % 233280 / 233280;
+  next.wind = rand < 0.28 ? "favorable" : rand > 0.76 ? "headwind" : "steady";
+  if (next.wind === "favorable") next.log.unshift("Favorable winds fill the sails. The ship makes good time.");
+  if (next.wind === "headwind") next.log.unshift("Headwinds slow the ship and consume extra provisions.");
   if (next.food === 0) { next.health = Math.max(0, next.health - 20); next.morale = Math.max(0, next.morale - 15); next.log.unshift("Food ran out. The crew is starving."); }
   if (next.disease !== "None") next.health = Math.max(0, next.health - 5);
   if (rand < voyage.eventChance) {
     const event = (state.seed + state.turn) % 7;
     if (event === 0) { next.wood = Math.max(0, next.wood - 2); next.log.unshift("A storm damaged the hull. Lost 2 wood."); }
     if (event === 1) { next.compass = Math.max(0, next.compass - 15); next.log.unshift("A squall damaged the compass."); }
-    if (event === 2) { next.gold += 35; next.log.unshift("A favorable wind saved supplies. +35 gold."); }
+    if (event === 2) { next.food = Math.min(200, next.food + 8); next.log.unshift("A favorable current helps the ship conserve provisions."); }
     if (event === 3) { next.disease = "Seasickness"; next.health = Math.max(0, next.health - 8); next.log.unshift("Seasickness spreads through the crew."); }
-    if (event === 4) { next.gold = Math.max(0, next.gold - 40); next.pepper = Math.max(0, next.pepper - 10); next.log.unshift("Pirates raided the hold. Lost gold and pepper cargo."); }
+    if (event === 4) { next.pirateEncounter = true; next.log.unshift("Pirate sails appear on the horizon! Choose how to respond."); }
     if (event === 5) { next.crew = Math.max(0, next.crew - 1); next.morale = Math.max(0, next.morale - 15); next.log.unshift("A crew member was lost in heavy seas."); }
     if (event === 6) { next.sails = Math.max(0, next.sails - 1); next.map = Math.max(0, next.map - 10); next.log.unshift("A storm tore a sail and damaged the navigation map."); }
   } else next.log.unshift("The voyage continues under clear skies.");

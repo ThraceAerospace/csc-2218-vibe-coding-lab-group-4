@@ -5,7 +5,13 @@
   "origin": "Lisbon",
   "destination": "Goa",
   "requiredCargo": 20,
-  "stops": ["Lisbon", "Cape of Good Hope", "Goa", "Cape of Good Hope", "Lisbon"],
+  "stops": [
+    { "name": "Lisbon", "daysToNext": 5 },
+    { "name": "Cape of Good Hope", "daysToNext": 8 },
+    { "name": "Goa", "daysToNext": 8 },
+    { "name": "Cape of Good Hope", "daysToNext": 5 },
+    { "name": "Lisbon", "daysToNext": 0 }
+  ],
   "eventChance": 0.65,
   "resources": { "gold": 500, "food": 100, "wood": 12, "sails": 2, "compass": 100, "map": 100 }
 }
